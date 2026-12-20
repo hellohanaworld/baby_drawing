@@ -235,13 +235,36 @@ function choose(id){
 }
 
 // ---------- speech ----------
-function speak(){
- const it=ITEMS[pic];if(!it||!('speechSynthesis' in window))return;
- const ss=speechSynthesis,vs=ss.getVoices(),btn=$('say');
+// recorded words in voice/<id>-ko.wav, voice/<id>-en.wav (made loud on purpose); browser voice only as a fallback
+let vctx=null,vsrc=null;const VOICE={};
+function voiceBuf(id,l){
+ if(!vctx)vctx=new AC();
+ const k=id+'-'+l;
+ return VOICE[k]||(VOICE[k]=fetch(`voice/${k}.wav?v=8`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>vctx.decodeAudioData(b)).catch(e=>{delete VOICE[k];throw e}));
+}
+async function speak(){
+ const it=ITEMS[pic];if(!it)return;
+ const btn=$('say');btn.classList.add('on');
+ if('speechSynthesis' in window)speechSynthesis.cancel();
+ if(vsrc){try{vsrc.onended=null;vsrc.stop()}catch(e){}vsrc=null}
+ try{
+  if(!AC)throw 0;
+  const [ko,en]=await Promise.all([voiceBuf(it.id,'ko'),voiceBuf(it.id,'en')]);
+  if(vctx.state==='suspended')await vctx.resume();
+  const g=vctx.createGain();g.gain.value=1;g.connect(vctx.destination);
+  const t=vctx.currentTime+.05,a=vctx.createBufferSource(),b=vctx.createBufferSource();
+  a.buffer=ko;b.buffer=en;a.connect(g);b.connect(g);
+  a.start(t);b.start(t+ko.duration+.35);vsrc=b;
+  b.onended=()=>{btn.classList.remove('on');if(vsrc===b)vsrc=null};
+ }catch(e){speakTTS(it,btn)}
+}
+function speakTTS(it,btn){
+ if(!('speechSynthesis' in window)){btn.classList.remove('on');return}
+ const ss=speechSynthesis,vs=ss.getVoices();
  ss.cancel();
- const mk=(t,lang)=>{const u=new SpeechSynthesisUtterance(t);u.lang=lang;u.rate=.85;u.pitch=1.1;const v=vs.find(v=>v.lang.replace('_','-').startsWith(lang.slice(0,2)));if(v)u.voice=v;return u};
+ const mk=(t,lang)=>{const u=new SpeechSynthesisUtterance(t);u.lang=lang;u.rate=.85;u.pitch=1.1;u.volume=1;const v=vs.find(v=>v.lang.replace('_','-').startsWith(lang.slice(0,2)));if(v)u.voice=v;return u};
  const a=mk(it.say[0],'ko-KR'),b=mk(it.say[1],'en-US');
- btn.classList.add('on');b.onend=b.onerror=()=>btn.classList.remove('on');
+ b.onend=b.onerror=()=>btn.classList.remove('on');
  ss.speak(a);ss.speak(b);
 }
 if('speechSynthesis' in window)speechSynthesis.getVoices();
