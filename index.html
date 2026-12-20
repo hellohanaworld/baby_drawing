@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>우리 아이 색칠놀이</title>
-<meta name="claude:search" content="어린이용 색칠놀이 그림판입니다. 왼쪽에서 색깔과 붓, 연필, 사인펜, 물감통, 지우개를 고르고 가운데 종이에 칠합니다. 오른쪽 동물, 사람, 자동차, 숫자, 영어, 한글 탭에서 밑그림을 고르고, 종이 아래 이름을 한글과 영어로 보여주며 소리 버튼으로 읽어줍니다. Coloring book, kids paint app, alphabet and number coloring.">
+<meta name="claude:search" content="어린이용 색칠놀이 그림판입니다. 왼쪽에서 색깔과 붓, 연필, 사인펜, 물감통, 지우개를 고르고 가운데 종이에 칠합니다. 오른쪽 동물, 사람, 자동차, 숫자, 영어, 한글 탭에서 밑그림을 고르고(칠한 색이 미리보기에도 보임), 종이 아래 이름을 한글과 영어로 보여주며 소리 버튼으로 읽어줍니다. 붓, 연필, 사인펜, 물감통, 지우개마다 다른 효과음이 납니다. Coloring book, kids paint app, alphabet and number coloring.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <style>
@@ -41,11 +41,6 @@ h1{font-size:clamp(20px,4.2vmin,34px);line-height:1.05;margin:0 4px;font-weight:
 .paper{position:relative;flex:1;background:#fff;border-radius:clamp(14px,2.5vmin,22px);box-shadow:0 7px 0 rgba(0,0,0,.15);overflow:hidden;touch-action:none}
 .paper canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #art{pointer-events:none}
-.paper.mouse{cursor:none}
-#cur{position:absolute;left:0;top:0;pointer-events:none;display:none;z-index:2}
-#cur i{position:absolute;border-radius:50%;transform:translate(-50%,-50%);border:2px solid rgba(30,25,40,.9);box-shadow:0 0 0 2px rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.7)}
-#cur b{position:absolute;left:0;top:0;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#222;box-shadow:0 0 0 1.5px #fff}
-#cur img{position:absolute;width:46px;height:46px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
 .cap{flex:none;display:flex;align-items:center;gap:var(--g);background:var(--panel);border-radius:18px;padding:6px 8px 6px 18px;box-shadow:0 4px 0 rgba(0,0,0,.1)}
 .cap div{flex:1;display:flex;align-items:baseline;gap:.6em;flex-wrap:wrap;overflow:hidden}
 .cap b{font-weight:400;font-size:clamp(20px,3.8vmin,34px);line-height:1.1}
@@ -53,6 +48,11 @@ h1{font-size:clamp(20px,4.2vmin,34px);line-height:1.05;margin:0 4px;font-weight:
 #say{flex:none;height:clamp(44px,6.5vmin,58px);aspect-ratio:1;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
 #say svg{width:58%;height:58%}
 #say.on{animation:pulse .6s ease-in-out infinite alternate}
+#snd{flex:none;height:clamp(44px,6.5vmin,58px);aspect-ratio:1;border-radius:50%;background:var(--soft);display:grid;place-items:center}
+#snd svg{width:56%;height:56%}
+#snd .x{display:none}
+#snd[aria-pressed=false]{opacity:.55}
+#snd[aria-pressed=false] .x{display:block}
 @keyframes pulse{to{transform:scale(1.1)}}
 .pics{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:var(--g)}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -99,10 +99,10 @@ h1{font-size:clamp(20px,4.2vmin,34px);line-height:1.05;margin:0 4px;font-weight:
    <div class="paper" id="paper">
     <canvas id="paint" width="1200" height="900"></canvas>
     <canvas id="art" width="1200" height="900"></canvas>
-    <div id="cur"><i></i><b></b><img alt=""></div>
    </div>
    <div class="cap" id="cap">
     <div><b id="tko">공룡</b><span id="ten">Dinosaur</span></div>
+    <button id="snd" type="button" aria-label="효과음 켜기/끄기" title="효과음"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/><path class="x" d="M3 3l18 18" stroke-width="2.6"/></svg></button>
     <button id="say" type="button" aria-label="이름 듣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
    </div>
   </div>
@@ -136,7 +136,7 @@ const BLANK={id:'blank',kind:'blank',ko:'빈 종이',en:'Blank paper',say:['빈 
 const ITEMS={blank:BLANK};CATS.forEach(c=>c.items.forEach(i=>{i.cat=c.id;ITEMS[i.id]=i}));
 
 const $=id=>document.getElementById(id);
-const paint=$('paint'),art=$('art'),paper=$('paper'),stage=$('stage'),sheet=$('sheet'),cur=$('cur');
+const paint=$('paint'),art=$('art'),paper=$('paper'),stage=$('stage'),sheet=$('sheet');
 const pc=paint.getContext('2d',{willReadFrequently:true}),ac=art.getContext('2d',{willReadFrequently:true});
 let color='#e8342e',tool='marker',size=1,pic='',tab='animal',hue=0,undo=[],bar=new Uint8Array(W*H),mem=new Map(),saveT,artReq=0;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -180,14 +180,28 @@ async function drawArt(it){
  ac.clearRect(0,0,W,H);ac.drawImage(off,0,0);
  try{const d=ac.getImageData(0,0,W,H).data;for(let i=3,j=0;i<d.length;i+=4,j++)bar[j]=d[i]>100?1:0}catch(e){}
 }
-const thumbCache={};
-async function thumbURL(it){
- if(it.kind==='full')return`img/thumb-${it.id}.png`;
- if(thumbCache[it.id])return thumbCache[it.id];
+// thumbnails: white paper + the child's paint + the line art, so the preview shows the coloring
+const artCache={};
+async function artCanvas(it){
+ if(artCache[it.id])return artCache[it.id];
  const off=document.createElement('canvas');off.width=W;off.height=H;await render(off.getContext('2d'),it);
+ return artCache[it.id]=off;
+}
+function paintSource(id){
+ if(id===pic)return Promise.resolve(paint);
+ if(mem.has(id)){const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(mem.get(id),0,0);return Promise.resolve(c)}
+ const u=store.get('cb-pic-'+id);if(!u)return Promise.resolve(null);
+ return load(u).catch(()=>null);
+}
+async function thumbURL(it){
+ const [art,pnt]=await Promise.all([artCanvas(it),paintSource(it.id)]);
  const t=document.createElement('canvas');t.width=240;t.height=180;const tc=t.getContext('2d');
- tc.fillStyle='#fff';tc.fillRect(0,0,240,180);tc.drawImage(off,0,0,240,180);
- return thumbCache[it.id]=t.toDataURL();
+ tc.fillStyle='#fff';tc.fillRect(0,0,240,180);if(pnt)tc.drawImage(pnt,0,0,240,180);tc.drawImage(art,0,0,240,180);
+ return t.toDataURL();
+}
+function setThumb(it){
+ if(!it||it.kind==='blank')return;
+ thumbURL(it).then(u=>{const d=document.querySelector(`.pic[data-p="${it.id}"] div`);if(d)d.style.backgroundImage=`url("${u}")`}).catch(()=>{});
 }
 
 // ---------- tabs, picture choice, caption ----------
@@ -195,7 +209,7 @@ function showTab(id){
  tab=id;store.set('cb-tab',id);
  const c=CATS.find(c=>c.id===id);
  $('thumbs').innerHTML=c.items.map(it=>`<button type="button" class="pic" data-p="${it.id}"><div></div><span>${it.kind==='full'?it.ko:it.ko.split(' · ')[0]+' '+(it.kind==='num'?'':it.word)}</span></button>`).join('');
- c.items.forEach(it=>thumbURL(it).then(u=>{const d=document.querySelector(`.pic[data-p="${it.id}"] div`);if(d)d.style.backgroundImage=`url("${u}")`}).catch(()=>{}));
+ c.items.forEach(setThumb);
  mark();
 }
 function mark(){
@@ -205,9 +219,9 @@ function mark(){
  document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===pic));
  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
  document.documentElement.style.setProperty('--cur',color==='rainbow'?'#9b4dde':color);
- cur.querySelector('img').src=`img/tool-${tool}.png`;
+ setCursor();
 }
-function save(){clearTimeout(saveT);const p=pic;saveT=setTimeout(()=>{store.set('cb-pic-'+p,paint.toDataURL())},500)}
+function save(){clearTimeout(saveT);const p=pic;saveT=setTimeout(()=>{store.set('cb-pic-'+p,paint.toDataURL());setThumb(ITEMS[p])},500)}
 function pushUndo(){undo.push(pc.getImageData(0,0,W,H));if(undo.length>15)undo.shift()}
 function choose(id){
  if(id===pic)return;
@@ -217,7 +231,7 @@ function choose(id){
  mark();drawArt(it);
  pc.clearRect(0,0,W,H);
  if(mem.has(id))pc.putImageData(mem.get(id),0,0);
- else{const u=store.get('cb-pic-'+id);if(u){const im=new Image();im.onload=()=>{if(pic===id)pc.drawImage(im,0,0)};im.src=u}}
+ else{const u=store.get('cb-pic-'+id);if(u){const im=new Image();im.onload=()=>{if(pic===id){pc.drawImage(im,0,0);setThumb(it)}};im.src=u}}
 }
 
 // ---------- speech ----------
@@ -231,6 +245,66 @@ function speak(){
  ss.speak(a);ss.speak(b);
 }
 if('speechSynthesis' in window)speechSynthesis.getVoices();
+
+// ---------- sound effects (made in the browser, no files) ----------
+const AC=window.AudioContext||window.webkitAudioContext;
+let actx=null,master=null,noiseBuf=null,sound=store.get('cb-snd')!=='off',sv=null;
+function audio(){
+ if(!AC||!sound)return null;
+ if(!actx){
+  actx=new AC();master=actx.createGain();master.gain.value=.8;master.connect(actx.destination);
+  const len=actx.sampleRate*2;noiseBuf=actx.createBuffer(1,len,actx.sampleRate);
+  const d=noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+ }
+ if(actx.state==='suspended')actx.resume();
+ return actx;
+}
+function noise(){const s=actx.createBufferSource();s.buffer=noiseBuf;s.loop=true;return s}
+function pop(f=620,f2=f*1.5,dur=.1,vol=.28){
+ if(!audio())return;const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
+ o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ o.connect(g).connect(master);o.start(t);o.stop(t+dur+.02);
+}
+function burst(type,f1,f2,q,dur,vol,at=0){
+ if(!audio())return;const t=actx.currentTime+at,s=noise(),f=actx.createBiquadFilter(),g=actx.createGain();
+ f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+dur);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+dur+.05);
+}
+// paint bucket: "촤~" splash with a few droplets
+function splash(){
+ if(!audio())return;
+ burst('lowpass',6000,450,.8,.75,.6);burst('bandpass',2500,900,1.5,.45,.25,.03);
+ for(let i=0;i<4;i++){const at=.12+Math.random()*.4,f=900+Math.random()*900;setTimeout(()=>pop(f,f*1.8,.06,.12),at*1000)}
+}
+const whoosh=()=>burst('bandpass',300,3500,1.2,.55,.5);
+// continuous stroke sounds: noise through a filter, louder when the hand moves faster
+const PRESET={
+ brush:{type:'lowpass',f:800,q:.6,vol:.6},            // soft swish
+ pencil:{type:'bandpass',f:3800,q:1.1,vol:.55,grain:1}, // 슥슥
+ marker:{type:'bandpass',f:1700,q:6,vol:.5,squeak:1},  // 직직
+ eraser:{type:'highpass',f:2800,q:.9,vol:.55,grain:1}  // 샥샥
+};
+function strokeStart(){
+ if(!PRESET[tool]||!audio())return;const p=PRESET[tool];
+ const src=noise(),f=actx.createBiquadFilter(),g=actx.createGain();
+ f.type=p.type;f.frequency.value=p.f;f.Q.value=p.q;g.gain.value=0;
+ src.connect(f).connect(g).connect(master);src.start();sv={src,f,g,p,lt:performance.now()};
+}
+function strokeMove(dist){
+ if(!sv)return;const now=performance.now(),dt=Math.max(8,now-sv.lt);sv.lt=now;
+ const sp=Math.min(1.5,dist/dt),t=actx.currentTime,p=sv.p;
+ let v=p.vol*Math.min(1,sp/1.1);
+ if(p.grain)v*=.45+Math.random()*.9;
+ if(p.squeak)sv.f.frequency.setTargetAtTime(1300+sp*900+Math.random()*250,t,.02);
+ if(tool==='brush')sv.f.frequency.setTargetAtTime(500+sp*1000,t,.05);
+ sv.g.gain.cancelScheduledValues(t);sv.g.gain.setTargetAtTime(v,t,.015);sv.g.gain.setTargetAtTime(0,t+.07,.04);
+}
+function strokeEnd(){
+ if(!sv)return;const t=actx.currentTime;
+ sv.g.gain.cancelScheduledValues(t);sv.g.gain.setTargetAtTime(0,t,.03);sv.src.stop(t+.3);sv=null;
+}
 
 // ---------- painting ----------
 const col=()=>color==='rainbow'?`hsl(${hue%360},92%,55%)`:color;
@@ -287,44 +361,36 @@ function flood(x,y){
 
 // ---------- pointer + tool cursor ----------
 const pos=e=>{const r=paint.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
-function moveCur(e){
- if(e.pointerType==='touch'){cur.style.display='none';paper.classList.remove('mouse');return}
- paper.classList.add('mouse');
- const r=paper.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,k=r.width/W;
- const d=tool==='fill'?14:Math.max(8,WIDTH[tool]*size*k);
- const ring=cur.querySelector('i'),im=cur.querySelector('img');
- ring.style.width=ring.style.height=d+'px';ring.style.display=tool==='fill'?'none':'block';
- im.style.left=(d/2+2)+'px';im.style.top=(-d/2-44)+'px';
- cur.style.transform=`translate(${x}px,${y}px)`;cur.style.display='block';
-}
+// the tool picture is the mouse cursor; its tip (hotspot) is exactly where paint lands
+const TIP={brush:[0,58],pencil:[0,59],marker:[0,59],fill:[0,57],eraser:[2,49]};
+function setCursor(){paper.style.cursor=`url(img/cur-${tool}.png) ${TIP[tool][0]} ${TIP[tool][1]}, crosshair`}
 let act=null,last=null;
 paper.addEventListener('pointerdown',e=>{
- moveCur(e);
- if(act!==null)return;
+  if(act!==null)return;
  e.preventDefault();const p=pos(e);
- if(tool==='fill'){flood(p.x,p.y);return}
+ if(tool==='fill'){const before=undo.length;flood(p.x,p.y);if(undo.length!==before)splash();return}
  act=e.pointerId;try{paper.setPointerCapture(act)}catch(_){}
- pushUndo();last=p;seg(p,p);
+ pushUndo();last=p;seg(p,p);strokeStart();
 });
 paper.addEventListener('pointermove',e=>{
- moveCur(e);
- if(e.pointerId!==act)return;
- for(const ev of(e.getCoalescedEvents?.()||[e])){const p=pos(ev);seg(last,p);last=p}
+  if(e.pointerId!==act)return;
+ let dist=0;for(const ev of(e.getCoalescedEvents?.()||[e])){const p=pos(ev);dist+=Math.hypot(p.x-last.x,p.y-last.y);seg(last,p);last=p}
+ strokeMove(dist);
 });
-const end=e=>{if(e.pointerId!==act)return;act=null;save()};
+const end=e=>{if(e.pointerId!==act)return;act=null;strokeEnd();save()};
 paper.addEventListener('pointerup',end);paper.addEventListener('pointercancel',end);
-paper.addEventListener('pointerleave',()=>{if(act===null)cur.style.display='none'});
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.c){color=b.dataset.c;if(tool==='eraser')tool='marker'}
- else if(b.dataset.t)tool=b.dataset.t;
- else if(b.dataset.s)size=+b.dataset.s;
- else if(b.dataset.tab){showTab(b.dataset.tab);return}
- else if(b.dataset.p){choose(b.dataset.p);return}
+ if(b.dataset.c){color=b.dataset.c;if(tool==='eraser')tool='marker';pop(700+Math.random()*250,1200,.08)}
+ else if(b.dataset.t){tool=b.dataset.t;pop(480,760,.1)}
+ else if(b.dataset.s){size=+b.dataset.s;pop(900-size*250,1100-size*250,.08)}
+ else if(b.dataset.tab){showTab(b.dataset.tab);pop(420,560,.12);return}
+ else if(b.dataset.p){choose(b.dataset.p);pop(560,840,.09);setTimeout(()=>pop(840,1260,.1),70);return}
  else if(b.id==='say'){speak();return}
- else if(b.id==='undo'){const u=undo.pop();if(u){pc.putImageData(u,0,0);save()}}
- else if(b.id==='clear'){pushUndo();pc.clearRect(0,0,W,H);save()}
+ else if(b.id==='snd'){sound=!sound;store.set('cb-snd',sound?'on':'off');b.setAttribute('aria-pressed',sound);pop(600,900,.1);return}
+ else if(b.id==='undo'){const u=undo.pop();if(u){pc.putImageData(u,0,0);save();pop(800,420,.14)}}
+ else if(b.id==='clear'){pushUndo();pc.clearRect(0,0,W,H);save();whoosh()}
  mark();
 });
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('undo').click()}});
@@ -335,6 +401,7 @@ const fit=()=>{const r=stage.getBoundingClientRect(),ch=$('cap').offsetHeight+pa
  sheet.style.width=w+'px';sheet.style.height=(h+ch)+'px'};
 const ro=new ResizeObserver(fit);ro.observe(stage);
 
+$('snd').setAttribute('aria-pressed',sound);
 const st=store.get('cb-last'),start=ITEMS[st]?st:'dino';
 showTab(CATS.some(c=>c.id===store.get('cb-tab'))?store.get('cb-tab'):(ITEMS[start].cat||'animal'));
 choose(start);
