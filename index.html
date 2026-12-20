@@ -266,7 +266,22 @@ function audio(){
   for(let i=0;i<len;i++){const w=Math.random()*2-1;b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926}
  }
  if(actx.state==='suspended')actx.resume();
+ if(!SFX.loading)loadSfx();
  return actx;
+}
+// recorded effects: sfx/brush, pencil, marker, eraser, fill, pop (.mp3 or .wav). Missing files fall back to the made-up sounds.
+const SFX={};
+function loadSfx(){
+ SFX.loading=1;
+ for(const n of['brush','pencil','marker','eraser','fill','pop'])(async()=>{
+  for(const ext of['mp3','wav']){
+   try{const r=await fetch(`sfx/${n}.${ext}?v=6`);if(!r.ok)continue;SFX[n]=await actx.decodeAudioData(await r.arrayBuffer());return}catch(e){}
+  }
+ })();
+}
+function playBuf(buf,{rate=1,vol=.8,at=0}={}){
+ const t=actx.currentTime+at,s=actx.createBufferSource(),g=actx.createGain();
+ s.buffer=buf;s.playbackRate.value=rate;g.gain.value=vol;s.connect(g).connect(master);s.start(t);return s;
 }
 const R=(a,b)=>a+Math.random()*(b-a);
 function env(g,t,att,dec,vol){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0008,t+att+dec)}
@@ -286,10 +301,11 @@ function tone({wave='sine',f1,f2=f1,att=.005,dec=.1,vol=.25,at=0,bp=0,q=4}){
  env(g,t,att,dec,vol);last.connect(g).connect(master);o.start(t);o.stop(t+att+dec+.05);
 }
 // button "뽁": a little bubble pop
-function pop(f=620,f2=f*1.5,dur=.1,vol=.28){tone({f1:f*.7,f2:f2*1.3,att:.004,dec:dur,vol});tone({wave:'triangle',f1:f2,f2:f2*1.1,att:.002,dec:dur*.5,vol:vol*.25})}
+function pop(f=620,f2=f*1.5,dur=.1,vol=.28){if(audio()&&SFX.pop){playBuf(SFX.pop,{rate:Math.min(1.8,Math.max(.6,f/650)),vol:vol*2.4});return}tone({f1:f*.7,f2:f2*1.3,att:.004,dec:dur,vol});tone({wave:'triangle',f1:f2,f2:f2*1.1,att:.002,dec:dur*.5,vol:vol*.25})}
 // paint bucket "촤~": a pour that brightens then settles, with bubbles
 function splash(){
  if(!audio())return;
+ if(SFX.fill){playBuf(SFX.fill,{rate:R(.95,1.05),vol:.9});return}
  grain({type:'lowpass',f1:900,f2:7000,q:.5,att:.12,dec:.05,vol:.45});
  grain({type:'lowpass',f1:7000,f2:700,q:.5,att:.02,dec:.9,vol:.5,at:.15});
  grain({type:'bandpass',f1:3500,f2:1800,q:.8,att:.05,dec:.6,vol:.22,at:.1,hp:1200});
@@ -303,15 +319,25 @@ const STROKE={
  marker:{step:44,play:k=>{const f=R(820,1050);tone({wave:'sawtooth',f1:f,f2:f*1.12,att:.006,dec:.07,vol:.07+.07*k,bp:2300,q:3});grain({f1:2600,f2:3200,q:2.5,att:.005,dec:.06,vol:.1+.1*k})}},
  eraser:{step:40,play:k=>{grain({f1:R(1300,1600),f2:R(2600,3200),q:1.1,att:.02,dec:.09,vol:.2+.25*k,hp:700})}}
 };
-function strokeStart(){if(!STROKE[tool]||!audio())return;sv={acc:STROKE[tool].step*.7,lt:performance.now(),k:.4}}
+function strokeStart(){
+ if(!STROKE[tool]||!audio())return;
+ sv={acc:STROKE[tool].step*.7,lt:performance.now(),k:.4};
+ const buf=SFX[tool];
+ if(buf){ // recorded loop, volume follows hand speed
+  const s=actx.createBufferSource(),g=actx.createGain();s.buffer=buf;s.loop=true;s.playbackRate.value=R(.95,1.05);
+  g.gain.value=0;s.connect(g).connect(master);s.start(0,R(0,Math.max(0,buf.duration-.3)));sv.src=s;sv.g=g;
+ }
+}
 function strokeMove(dist){
  if(!sv)return;const S=STROKE[tool];if(!S)return;
  const now=performance.now(),dt=Math.max(8,now-sv.lt);sv.lt=now;
- sv.k=sv.k*.6+Math.min(1,dist/dt/1.2)*.4;sv.acc+=dist;
+ sv.k=sv.k*.6+Math.min(1,dist/dt/1.2)*.4;
+ if(sv.src){const t=actx.currentTime;sv.g.gain.cancelScheduledValues(t);sv.g.gain.setTargetAtTime(.25+.75*sv.k,t,.03);sv.g.gain.setTargetAtTime(0,t+.09,.06);return}
+ sv.acc+=dist;
  let n=0;while(sv.acc>=S.step&&n<3){sv.acc-=S.step;S.play(sv.k);n++}
  if(sv.acc>S.step)sv.acc=0;
 }
-function strokeEnd(){sv=null}
+function strokeEnd(){if(sv&&sv.src){const t=actx.currentTime;sv.g.gain.cancelScheduledValues(t);sv.g.gain.setTargetAtTime(0,t,.04);sv.src.stop(t+.35)}sv=null}
 
 // ---------- painting ----------
 const col=()=>color==='rainbow'?`hsl(${hue%360},92%,55%)`:color;
