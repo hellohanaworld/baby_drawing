@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>우리 아이 색칠놀이</title>
+<meta name="claude:search" content="어린이용 색칠놀이 그림판입니다. 왼쪽에서 색깔과 붓, 연필, 사인펜, 물감통, 지우개를 고르고 가운데 종이에 칠합니다. 오른쪽에서 공룡, 펭귄, 요정, 고양이, 물고기, 자동차, 집, 나비 밑그림이나 빈 종이를 고르며, 밑그림 선은 지워지지 않습니다. Coloring book, kids paint app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd84d,#1b2040);--panel:light-dark(#fffaf0,#2a3158);--ink:light-dark(#3a2a12,#f4f1ff);--soft:light-dark(#f6e8bf,#3a4272);--acc:#ff5a5f;--cur:#e8342e;--g:clamp(6px,1.2vmin,12px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;min-height:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:clamp(13px,2vmin,18px)/1.2 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible{outline:4px solid var(--acc);outline-offset:2px}
+.app{display:grid;grid-template-columns:clamp(190px,24vw,270px) minmax(0,1fr) clamp(150px,19vw,270px);height:100%;gap:var(--g);padding:var(--g) max(var(--g),env(safe-area-inset-right)) var(--g) max(var(--g),env(safe-area-inset-left))}
+.panel{background:var(--panel);border-radius:clamp(16px,3vmin,28px);padding:var(--g);box-shadow:0 5px 0 rgba(0,0,0,.12);overflow:hidden}
+aside{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:var(--g)}
+h1{font-size:clamp(20px,4.2vmin,34px);line-height:1.05;margin:0 4px;font-weight:400;white-space:nowrap}
+.colors{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(4px,.9vmin,8px)}
+.sw{aspect-ratio:1;border-radius:50%;background:var(--c);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),0 0 0 2px rgba(0,0,0,.08);transition:transform .12s}
+.sw[aria-pressed=true]{transform:scale(1.1);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),0 0 0 3px var(--panel),0 0 0 6px var(--ink)}
+.sw.rain{background:conic-gradient(#e8342e,#ff8a1f,#ffd60a,#8ed63c,#4cc3f5,#2563eb,#9b4dde,#e8342e)}
+.tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(4px,.9vmin,8px)}
+.tool{grid-column:span 2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:16px;background:var(--soft);padding:4px;overflow:hidden}
+.tool img{width:auto;height:100%;max-height:72px;min-height:0;flex:1;object-fit:contain;aspect-ratio:1;pointer-events:none}
+.tool:nth-child(4){grid-column:2/span 2}
+.tool[aria-pressed=true]{background:var(--acc);color:#fff}
+.tool .cur{flex:none;width:100%;border-radius:12px;display:grid;place-items:center;font-size:.85em}
+.sizes{display:flex;gap:clamp(4px,.9vmin,8px)}
+.size{flex:1;height:clamp(38px,6.5vmin,52px);border-radius:14px;background:var(--soft);display:grid;place-items:center}
+.size i{display:block;border-radius:50%;background:var(--cur);box-shadow:0 0 0 2px rgba(0,0,0,.12)}
+.size[aria-pressed=true]{background:var(--acc)}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(4px,.9vmin,8px)}
+.act{height:clamp(38px,6.5vmin,52px);border-radius:14px;background:var(--ink);color:var(--panel)}
+.stage{display:grid;place-items:center}
+.paper{position:relative;background:#fff;border-radius:clamp(14px,2.5vmin,22px);box-shadow:0 7px 0 rgba(0,0,0,.15);overflow:hidden;touch-action:none;width:400px;height:300px}
+.paper canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#art{pointer-events:none}
+.pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(0,1fr);gap:var(--g)}
+.pics h2{grid-column:1/-1;font-size:clamp(14px,2.4vmin,20px);font-weight:400;margin:2px 4px 0}
+.pic{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.85em;overflow:hidden}
+.pic span{flex:none;white-space:nowrap}
+.pic div{flex:1;width:100%;min-height:0;background:#fff center/contain no-repeat;border-radius:12px;box-shadow:0 0 0 2px rgba(0,0,0,.1);transition:transform .12s}
+.pic[aria-pressed=true] div{box-shadow:0 0 0 4px var(--acc)}
+.pic.blank div{display:grid;place-items:center;color:#b9a77a;font-size:1.6em}
+/* portrait: tools on top, paper, pictures in one row below */
+@media (orientation:portrait){
+ .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) clamp(70px,11vh,120px)}
+ aside{grid-template-columns:auto minmax(0,1.4fr) minmax(0,1fr);grid-template-rows:auto auto;align-items:center}
+ h1{grid-row:1/3;writing-mode:vertical-rl;font-size:clamp(18px,3.5vw,28px)}
+ .colors{grid-column:2;grid-row:1/3;grid-template-columns:repeat(6,minmax(0,1fr))}
+ .sw{width:100%;max-height:7vh;aspect-ratio:auto;height:auto;min-height:clamp(26px,5vw,44px)}
+ .sw{border-radius:50%;aspect-ratio:1;width:auto;justify-self:center;height:clamp(26px,min(5vw,5vh),48px)}
+ .tool,.tool:nth-child(4){grid-column:auto}
+ .tools{grid-column:3;grid-row:1;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:none;height:clamp(52px,9vh,90px)}
+ .tool .cur{display:none}
+ .bottom{grid-column:3;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--g)}
+ .pics{grid-template-columns:repeat(9,minmax(0,1fr));grid-auto-rows:auto;grid-template-rows:minmax(0,1fr)}
+ .pics h2{display:none}
+}
+@media (orientation:landscape){.bottom{display:contents}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+ <aside class="panel">
+  <h1>색칠놀이</h1>
+  <div class="colors" id="colors"></div>
+  <div class="tools" id="tools"></div>
+  <div class="bottom">
+   <div class="sizes" id="sizes"></div>
+   <div class="acts">
+    <button class="act" id="undo" type="button">되돌리기</button>
+    <button class="act" id="clear" type="button">다 지우기</button>
+   </div>
+  </div>
+ </aside>
+ <div class="stage" id="stage">
+  <div class="paper" id="paper">
+   <canvas id="paint" width="1200" height="900"></canvas>
+   <canvas id="art" width="1200" height="900"></canvas>
+  </div>
+ </div>
+ <nav class="pics panel" id="pics"><h2>그림 고르기</h2></nav>
+</div>
+<script>
+{
+const W=1200,H=900;
+const COLORS=[['빨강','#e8342e'],['주황','#ff8a1f'],['노랑','#ffd60a'],['연두','#8ed63c'],['초록','#1fa64a'],['민트','#5fe0c4'],['하늘','#4cc3f5'],['파랑','#2563eb'],['남색','#3b2a8f'],['보라','#9b4dde'],['분홍','#ff6fb1'],['연분홍','#ffc2dc'],['살구','#ffcf9e'],['갈색','#9a5b2e'],['회색','#9aa0a6'],['검정','#222222'],['하양','#ffffff'],['무지개','rainbow']];
+const TOOLS=[['brush','붓'],['pencil','연필'],['marker','사인펜'],['fill','물감통'],['eraser','지우개']];
+const SIZES=[.55,1,1.8];
+const PICS=[['blank','빈 종이'],['dino','공룡'],['penguin','펭귄'],['fairy','요정'],['cat','고양이'],['fish','물고기'],['car','자동차'],['house','우리 집'],['butterfly','나비']];
+
+const $=id=>document.getElementById(id);
+const paint=$('paint'),art=$('art'),paper=$('paper'),stage=$('stage');
+const pc=paint.getContext('2d',{willReadFrequently:true}),ac=art.getContext('2d',{willReadFrequently:true});
+let color='#e8342e',tool='marker',size=1,pic='',hue=0,undo=[],bar=new Uint8Array(W*H),mem=new Map(),saveT,artReq=0;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+$('colors').innerHTML=COLORS.map(([n,c])=>`<button type="button" class="sw${c==='rainbow'?' rain':''}" style="--c:${c}" data-c="${c}" aria-label="${n}" title="${n}"></button>`).join('');
+$('tools').innerHTML=TOOLS.map(([id,n])=>`<button type="button" class="tool" data-t="${id}" aria-label="${n}"><img src="img/tool-${id}.png" alt=""><span class="cur">${n}</span></button>`).join('');
+$('sizes').innerHTML=SIZES.map((s,i)=>`<button type="button" class="size" data-s="${s}" aria-label="${['가늘게','보통','굵게'][i]}"><i style="width:${8+i*9}px;height:${8+i*9}px"></i></button>`).join('');
+$('pics').insertAdjacentHTML('beforeend',PICS.map(([id,n])=>`<button type="button" class="pic${id==='blank'?' blank':''}" data-p="${id}"><div${id==='blank'?'':` style="background-image:url(img/thumb-${id}.png)"`}>${id==='blank'?'+':''}</div><span>${n}</span></button>`).join(''));
+
+function mark(){
+ document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===color));
+ document.querySelectorAll('.tool').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tool));
+ document.querySelectorAll('.size').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===size));
+ document.querySelectorAll('.pic').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===pic));
+ document.documentElement.style.setProperty('--cur',color==='rainbow'?'#9b4dde':color);
+}
+
+// line art: transparent PNG with dark lines; its opaque pixels become walls for the paint bucket
+function drawArt(id){
+ const req=++artReq;
+ ac.clearRect(0,0,W,H);bar.fill(0);
+ if(id==='blank')return;
+ const im=new Image();
+ im.onload=()=>{
+  if(req!==artReq)return;
+  ac.drawImage(im,0,0,W,H);
+  try{const d=ac.getImageData(0,0,W,H).data;for(let i=3,j=0;i<d.length;i+=4,j++)bar[j]=d[i]>110?1:0}catch(e){}
+ };
+ im.src=`img/art-${id}.png`;
+}
+
+function save(){clearTimeout(saveT);const p=pic;saveT=setTimeout(()=>{store.set('cb-pic-'+p,paint.toDataURL())},500)}
+function pushUndo(){undo.push(pc.getImageData(0,0,W,H));if(undo.length>15)undo.shift()}
+
+function choose(id){
+ if(id===pic)return;
+ if(pic)mem.set(pic,pc.getImageData(0,0,W,H));
+ pic=id;undo=[];store.set('cb-last',id);mark();
+ drawArt(id);
+ pc.clearRect(0,0,W,H);
+ if(mem.has(id))pc.putImageData(mem.get(id),0,0);
+ else{const u=store.get('cb-pic-'+id);if(u){const im=new Image();im.onload=()=>{if(pic===id)pc.drawImage(im,0,0)};im.src=u}}
+}
+
+const col=()=>color==='rainbow'?`hsl(${hue%360},92%,55%)`:color;
+function line(a,b){pc.beginPath();pc.moveTo(a.x,a.y);pc.lineTo(b.x+.01,b.y);pc.stroke()}
+function seg(a,b){
+ const dist=Math.hypot(b.x-a.x,b.y-a.y);
+ pc.save();pc.lineCap=pc.lineJoin='round';
+ if(tool==='eraser'){pc.globalCompositeOperation='destination-out';pc.lineWidth=44*size;line(a,b)}
+ else{
+  const c=col();pc.strokeStyle=c;
+  if(tool==='brush'){pc.lineWidth=30*size;pc.shadowColor=c;pc.shadowBlur=10*size;line(a,b)}
+  else if(tool==='marker'){pc.lineWidth=13*size;line(a,b)}
+  else{pc.globalAlpha=.5;pc.lineWidth=3.2*size;const j=2*size;
+   for(let n=0;n<3;n++){const ox=(Math.random()-.5)*j,oy=(Math.random()-.5)*j;line({x:a.x+ox,y:a.y+oy},{x:b.x+ox,y:b.y+oy})}}
+  hue+=dist*.25;
+ }
+ pc.restore();
+}
+
+function rgb(c){
+ const x=document.createElement('canvas').getContext('2d');
+ x.fillStyle=c==='rainbow'?`hsl(${Math.random()*360|0},92%,55%)`:c;x.fillRect(0,0,1,1);
+ return [...x.getImageData(0,0,1,1).data].slice(0,3);
+}
+function flood(x,y){
+ x|=0;y|=0;if(x<0||y<0||x>=W||y>=H)return;
+ const s=y*W+x;if(bar[s])return;
+ const img=pc.getImageData(0,0,W,H),d=img.data,[r,g,b]=rgb(color);
+ const t=[d[s*4],d[s*4+1],d[s*4+2],d[s*4+3]];
+ if(t[3]===255&&Math.abs(t[0]-r)+Math.abs(t[1]-g)+Math.abs(t[2]-b)<8)return;
+ pushUndo();
+ const seen=new Uint8Array(W*H);
+ const ok=i=>{if(seen[i]||bar[i])return false;const k=i*4;return Math.abs(d[k]-t[0])+Math.abs(d[k+1]-t[1])+Math.abs(d[k+2]-t[2])+2*Math.abs(d[k+3]-t[3])<110};
+ const st=[s];
+ while(st.length){
+  const i=st.pop();if(!ok(i))continue;
+  const row=i-i%W;let l=i,rr=i;
+  while(l>row&&ok(l-1))l--;
+  while(rr<row+W-1&&ok(rr+1))rr++;
+  let up=false,dn=false;
+  for(let j=l;j<=rr;j++){
+   seen[j]=1;const k=j*4;d[k]=r;d[k+1]=g;d[k+2]=b;d[k+3]=255;
+   if(row>0){const u=j-W,o=ok(u);if(o&&!up)st.push(u);up=o}
+   if(row<W*(H-1)){const v=j+W,o=ok(v);if(o&&!dn)st.push(v);dn=o}
+  }
+ }
+ // grow 2px under the outlines so no white seams remain
+ for(let pass=0;pass<2;pass++){
+  const add=[];
+  for(let i=W;i<W*(H-1);i++)if(!seen[i]&&bar[i]&&(seen[i-1]||seen[i+1]||seen[i-W]||seen[i+W]))add.push(i);
+  for(const i of add){seen[i]=1;const k=i*4;d[k]=r;d[k+1]=g;d[k+2]=b;d[k+3]=255}
+ }
+ pc.putImageData(img,0,0);save();
+}
+
+const pos=e=>{const r=paint.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
+let act=null,last=null;
+paper.addEventListener('pointerdown',e=>{
+ if(act!==null)return;
+ e.preventDefault();const p=pos(e);
+ if(tool==='fill'){flood(p.x,p.y);return}
+ act=e.pointerId;try{paper.setPointerCapture(act)}catch(_){}
+ pushUndo();last=p;seg(p,p);
+});
+paper.addEventListener('pointermove',e=>{
+ if(e.pointerId!==act)return;
+ for(const ev of(e.getCoalescedEvents?.()||[e])){const p=pos(ev);seg(last,p);last=p}
+});
+const end=e=>{if(e.pointerId!==act)return;act=null;save()};
+paper.addEventListener('pointerup',end);paper.addEventListener('pointercancel',end);
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.c){color=b.dataset.c;if(tool==='eraser')tool='marker'}
+ else if(b.dataset.t)tool=b.dataset.t;
+ else if(b.dataset.s)size=+b.dataset.s;
+ else if(b.dataset.p){choose(b.dataset.p);return}
+ else if(b.id==='undo'){const u=undo.pop();if(u){pc.putImageData(u,0,0);save()}}
+ else if(b.id==='clear'){pushUndo();pc.clearRect(0,0,W,H);save()}
+ mark();
+});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('undo').click()}});
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
+const fit=()=>{const r=stage.getBoundingClientRect();let w=r.width,h=w*.75;if(h>r.height){h=r.height;w=h/.75}paper.style.width=w+'px';paper.style.height=h+'px'};
+const ro=new ResizeObserver(fit);ro.observe(stage);
+
+const start=store.get('cb-last');
+mark();
+choose(PICS.some(p=>p[0]===start)?start:'dino');
+}
+</script>
+</body>
+</html>
