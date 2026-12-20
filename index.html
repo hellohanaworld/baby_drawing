@@ -274,8 +274,8 @@ const SFX={};
 function loadSfx(){
  SFX.loading=1;
  for(const n of['brush','pencil','marker','eraser','fill','pop'])(async()=>{
-  for(const ext of['mp3','wav']){
-   try{const r=await fetch(`sfx/${n}.${ext}?v=6`);if(!r.ok)continue;SFX[n]=await actx.decodeAudioData(await r.arrayBuffer());return}catch(e){}
+  for(const ext of['wav','mp3']){
+   try{const r=await fetch(`sfx/${n}.${ext}?v=7`);if(!r.ok)continue;SFX[n]=await actx.decodeAudioData(await r.arrayBuffer());return}catch(e){}
   }
  })();
 }
