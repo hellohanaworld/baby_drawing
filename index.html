@@ -142,7 +142,7 @@ let color='#e8342e',tool='marker',size=1,pic='',tab='animal',hue=0,undo=[],bar=n
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 $('colors').innerHTML=COLORS.map(([n,c])=>`<button type="button" class="sw${c==='rainbow'?' rain':''}" style="--c:${c}" data-c="${c}" aria-label="${n}" title="${n}"></button>`).join('');
-$('tools').innerHTML=TOOLS.map(([id,n])=>`<button type="button" class="tool" data-t="${id}"><img src="img/tool-${id}.png" alt=""><span>${n}</span></button>`).join('');
+$('tools').innerHTML=TOOLS.map(([id,n])=>`<button type="button" class="tool" data-t="${id}"><img src="img/tool-${id}.png?v=4" alt=""><span>${n}</span></button>`).join('');
 $('sizes').innerHTML=SIZES.map((s,i)=>`<button type="button" class="size" data-s="${s}" aria-label="${['가늘게','보통','굵게'][i]}"><i style="width:${8+i*9}px;height:${8+i*9}px"></i></button>`).join('');
 $('tabs').innerHTML=CATS.map(c=>`<button type="button" class="tab" role="tab" data-tab="${c.id}">${c.name}</button>`).join('');
 
@@ -158,8 +158,8 @@ function outline(ctx,t,x,y,sz,maxW){
 }
 async function render(ctx,it){
  if(it.kind==='blank')return;
- if(it.kind==='full'){ctx.drawImage(await load(`img/art-${it.id}.png`),0,0,W,H);return}
- const o=await load(`img/obj-${it.obj}.png`);await fontReady;
+ if(it.kind==='full'){ctx.drawImage(await load(`img/art-${it.id}.png?v=4`),0,0,W,H);return}
+ const o=await load(`img/obj-${it.obj}.png?v=4`);await fontReady;
  const put=(x,y,s)=>{for(const[dx,dy]of[[0,0],[1.5,0],[0,1.5],[1.5,1.5]])ctx.drawImage(o,x+dx,y+dy,s,s)};
  if(it.kind==='num'){
   const n=it.n,rows=n<=3?[n]:[Math.ceil(n/2),Math.floor(n/2)],s=n<=3?Math.min(340,1080/n):260;
@@ -281,7 +281,7 @@ function splash(){
 const whoosh=()=>burst('bandpass',300,3500,1.2,.55,.5);
 // continuous stroke sounds: noise through a filter, louder when the hand moves faster
 const PRESET={
- brush:{type:'lowpass',f:800,q:.6,vol:.6},            // soft swish
+ brush:{type:'bandpass',f:2600,q:.7,vol:.65,grain:1},  // 샥샥 bristle swish
  pencil:{type:'bandpass',f:3800,q:1.1,vol:.55,grain:1}, // 슥슥
  marker:{type:'bandpass',f:1700,q:6,vol:.5,squeak:1},  // 직직
  eraser:{type:'highpass',f:2800,q:.9,vol:.55,grain:1}  // 샥샥
@@ -298,7 +298,7 @@ function strokeMove(dist){
  let v=p.vol*Math.min(1,sp/1.1);
  if(p.grain)v*=.45+Math.random()*.9;
  if(p.squeak)sv.f.frequency.setTargetAtTime(1300+sp*900+Math.random()*250,t,.02);
- if(tool==='brush')sv.f.frequency.setTargetAtTime(500+sp*1000,t,.05);
+ if(tool==='brush')sv.f.frequency.setTargetAtTime(2000+sp*1600+Math.random()*400,t,.03);
  sv.g.gain.cancelScheduledValues(t);sv.g.gain.setTargetAtTime(v,t,.015);sv.g.gain.setTargetAtTime(0,t+.07,.04);
 }
 function strokeEnd(){
@@ -363,7 +363,7 @@ function flood(x,y){
 const pos=e=>{const r=paint.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
 // the tool picture is the mouse cursor; its tip (hotspot) is exactly where paint lands
 const TIP={brush:[0,58],pencil:[0,59],marker:[0,59],fill:[0,57],eraser:[2,49]};
-function setCursor(){paper.style.cursor=`url(img/cur-${tool}.png) ${TIP[tool][0]} ${TIP[tool][1]}, crosshair`}
+function setCursor(){paper.style.cursor=`url(img/cur-${tool}.png?v=4) ${TIP[tool][0]} ${TIP[tool][1]}, crosshair`}
 let act=null,last=null;
 paper.addEventListener('pointerdown',e=>{
   if(act!==null)return;
