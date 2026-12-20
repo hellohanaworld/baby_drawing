@@ -142,7 +142,7 @@ let color='#e8342e',tool='marker',size=1,pic='',tab='animal',hue=0,undo=[],bar=n
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 $('colors').innerHTML=COLORS.map(([n,c])=>`<button type="button" class="sw${c==='rainbow'?' rain':''}" style="--c:${c}" data-c="${c}" aria-label="${n}" title="${n}"></button>`).join('');
-$('tools').innerHTML=TOOLS.map(([id,n])=>`<button type="button" class="tool" data-t="${id}"><img src="img/tool-${id}.png?v=4" alt=""><span>${n}</span></button>`).join('');
+$('tools').innerHTML=TOOLS.map(([id,n])=>`<button type="button" class="tool" data-t="${id}"><img src="img/tool-${id}.png?v=5" alt=""><span>${n}</span></button>`).join('');
 $('sizes').innerHTML=SIZES.map((s,i)=>`<button type="button" class="size" data-s="${s}" aria-label="${['가늘게','보통','굵게'][i]}"><i style="width:${8+i*9}px;height:${8+i*9}px"></i></button>`).join('');
 $('tabs').innerHTML=CATS.map(c=>`<button type="button" class="tab" role="tab" data-tab="${c.id}">${c.name}</button>`).join('');
 
@@ -158,8 +158,8 @@ function outline(ctx,t,x,y,sz,maxW){
 }
 async function render(ctx,it){
  if(it.kind==='blank')return;
- if(it.kind==='full'){ctx.drawImage(await load(`img/art-${it.id}.png?v=4`),0,0,W,H);return}
- const o=await load(`img/obj-${it.obj}.png?v=4`);await fontReady;
+ if(it.kind==='full'){ctx.drawImage(await load(`img/art-${it.id}.png?v=5`),0,0,W,H);return}
+ const o=await load(`img/obj-${it.obj}.png?v=5`);await fontReady;
  const put=(x,y,s)=>{for(const[dx,dy]of[[0,0],[1.5,0],[0,1.5],[1.5,1.5]])ctx.drawImage(o,x+dx,y+dy,s,s)};
  if(it.kind==='num'){
   const n=it.n,rows=n<=3?[n]:[Math.ceil(n/2),Math.floor(n/2)],s=n<=3?Math.min(340,1080/n):260;
@@ -247,64 +247,71 @@ function speak(){
 if('speechSynthesis' in window)speechSynthesis.getVoices();
 
 // ---------- sound effects (made in the browser, no files) ----------
+// strokes are short "grains" fired as the hand travels, so they come out as 샥 샥 / 슥슥 / 직직, not static
 const AC=window.AudioContext||window.webkitAudioContext;
-let actx=null,master=null,noiseBuf=null,sound=store.get('cb-snd')!=='off',sv=null;
+let actx=null,master=null,pink=null,sound=store.get('cb-snd')!=='off',sv=null;
 function audio(){
  if(!AC||!sound)return null;
  if(!actx){
-  actx=new AC();master=actx.createGain();master.gain.value=.8;master.connect(actx.destination);
-  const len=actx.sampleRate*2;noiseBuf=actx.createBuffer(1,len,actx.sampleRate);
-  const d=noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  actx=new AC();
+  const comp=actx.createDynamicsCompressor();comp.connect(actx.destination);
+  master=actx.createGain();master.gain.value=.9;
+  // small room so sounds feel soft instead of dry and harsh
+  const rev=actx.createConvolver(),wet=actx.createGain(),n=actx.sampleRate*.35,ir=actx.createBuffer(2,n,actx.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}
+  rev.buffer=ir;wet.gain.value=.18;master.connect(comp);master.connect(rev);rev.connect(wet);wet.connect(comp);
+  // pink noise: softer than white noise
+  const len=actx.sampleRate*2;pink=actx.createBuffer(1,len,actx.sampleRate);const d=pink.getChannelData(0);
+  let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+  for(let i=0;i<len;i++){const w=Math.random()*2-1;b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926}
  }
  if(actx.state==='suspended')actx.resume();
  return actx;
 }
-function noise(){const s=actx.createBufferSource();s.buffer=noiseBuf;s.loop=true;return s}
-function pop(f=620,f2=f*1.5,dur=.1,vol=.28){
- if(!audio())return;const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
- o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+dur);
- o.connect(g).connect(master);o.start(t);o.stop(t+dur+.02);
+const R=(a,b)=>a+Math.random()*(b-a);
+function env(g,t,att,dec,vol){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0008,t+att+dec)}
+// one noise grain through a filter whose centre slides from f1 to f2
+function grain({type='bandpass',f1,f2=f1,q=1,att=.01,dec=.1,vol=.3,at=0,hp=0}){
+ if(!audio())return;const t=actx.currentTime+at,s=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();
+ s.buffer=pink;s.playbackRate.value=R(.9,1.15);
+ f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+att+dec);
+ let last=f;if(hp){const h=actx.createBiquadFilter();h.type='highpass';h.frequency.value=hp;f.connect(h);last=h}
+ env(g,t,att,dec,vol);s.connect(f);last.connect(g).connect(master);
+ const off=R(0,1.5);s.start(t,off);s.stop(t+att+dec+.05);
 }
-function burst(type,f1,f2,q,dur,vol,at=0){
- if(!audio())return;const t=actx.currentTime+at,s=noise(),f=actx.createBiquadFilter(),g=actx.createGain();
- f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+dur);
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+dur);
- s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+dur+.05);
+function tone({wave='sine',f1,f2=f1,att=.005,dec=.1,vol=.25,at=0,bp=0,q=4}){
+ if(!audio())return;const t=actx.currentTime+at,o=actx.createOscillator(),g=actx.createGain();
+ o.type=wave;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+att+dec);
+ let last=o;if(bp){const f=actx.createBiquadFilter();f.type='bandpass';f.frequency.value=bp;f.Q.value=q;o.connect(f);last=f}
+ env(g,t,att,dec,vol);last.connect(g).connect(master);o.start(t);o.stop(t+att+dec+.05);
 }
-// paint bucket: "촤~" splash with a few droplets
+// button "뽁": a little bubble pop
+function pop(f=620,f2=f*1.5,dur=.1,vol=.28){tone({f1:f*.7,f2:f2*1.3,att:.004,dec:dur,vol});tone({wave:'triangle',f1:f2,f2:f2*1.1,att:.002,dec:dur*.5,vol:vol*.25})}
+// paint bucket "촤~": a pour that brightens then settles, with bubbles
 function splash(){
  if(!audio())return;
- burst('lowpass',6000,450,.8,.75,.6);burst('bandpass',2500,900,1.5,.45,.25,.03);
- for(let i=0;i<4;i++){const at=.12+Math.random()*.4,f=900+Math.random()*900;setTimeout(()=>pop(f,f*1.8,.06,.12),at*1000)}
+ grain({type:'lowpass',f1:900,f2:7000,q:.5,att:.12,dec:.05,vol:.45});
+ grain({type:'lowpass',f1:7000,f2:700,q:.5,att:.02,dec:.9,vol:.5,at:.15});
+ grain({type:'bandpass',f1:3500,f2:1800,q:.8,att:.05,dec:.6,vol:.22,at:.1,hp:1200});
+ for(let i=0;i<5;i++){const f=R(280,520);tone({f1:f,f2:f*2.6,att:.003,dec:.06,vol:.18,at:R(.25,.85)})}
 }
-const whoosh=()=>burst('bandpass',300,3500,1.2,.55,.5);
-// continuous stroke sounds: noise through a filter, louder when the hand moves faster
-const PRESET={
- brush:{type:'bandpass',f:2600,q:.7,vol:.65,grain:1},  // 샥샥 bristle swish
- pencil:{type:'bandpass',f:3800,q:1.1,vol:.55,grain:1}, // 슥슥
- marker:{type:'bandpass',f:1700,q:6,vol:.5,squeak:1},  // 직직
- eraser:{type:'highpass',f:2800,q:.9,vol:.55,grain:1}  // 샥샥
+const whoosh=()=>{grain({f1:300,f2:3200,q:.8,att:.25,dec:.3,vol:.45})};
+// per-tool stroke grain: fired every `step` canvas px; k = 0..1 hand speed
+const STROKE={
+ brush:{step:70,play:k=>{grain({f1:R(1500,1900),f2:R(3600,4600),q:.9,att:.035,dec:.17,vol:.22+.3*k,hp:900});grain({type:'lowpass',f1:900,f2:1400,q:.5,att:.03,dec:.12,vol:.12+.1*k})}},
+ pencil:{step:16,play:k=>{grain({f1:R(3800,6000),q:1.4,att:.003,dec:R(.025,.05),vol:R(.12,.26)*(.5+k),hp:2200})}},
+ marker:{step:44,play:k=>{const f=R(820,1050);tone({wave:'sawtooth',f1:f,f2:f*1.12,att:.006,dec:.07,vol:.07+.07*k,bp:2300,q:3});grain({f1:2600,f2:3200,q:2.5,att:.005,dec:.06,vol:.1+.1*k})}},
+ eraser:{step:40,play:k=>{grain({f1:R(1300,1600),f2:R(2600,3200),q:1.1,att:.02,dec:.09,vol:.2+.25*k,hp:700})}}
 };
-function strokeStart(){
- if(!PRESET[tool]||!audio())return;const p=PRESET[tool];
- const src=noise(),f=actx.createBiquadFilter(),g=actx.createGain();
- f.type=p.type;f.frequency.value=p.f;f.Q.value=p.q;g.gain.value=0;
- src.connect(f).connect(g).connect(master);src.start();sv={src,f,g,p,lt:performance.now()};
-}
+function strokeStart(){if(!STROKE[tool]||!audio())return;sv={acc:STROKE[tool].step*.7,lt:performance.now(),k:.4}}
 function strokeMove(dist){
- if(!sv)return;const now=performance.now(),dt=Math.max(8,now-sv.lt);sv.lt=now;
- const sp=Math.min(1.5,dist/dt),t=actx.currentTime,p=sv.p;
- let v=p.vol*Math.min(1,sp/1.1);
- if(p.grain)v*=.45+Math.random()*.9;
- if(p.squeak)sv.f.frequency.setTargetAtTime(1300+sp*900+Math.random()*250,t,.02);
- if(tool==='brush')sv.f.frequency.setTargetAtTime(2000+sp*1600+Math.random()*400,t,.03);
- sv.g.gain.cancelScheduledValues(t);sv.g.gain.setTargetAtTime(v,t,.015);sv.g.gain.setTargetAtTime(0,t+.07,.04);
+ if(!sv)return;const S=STROKE[tool];if(!S)return;
+ const now=performance.now(),dt=Math.max(8,now-sv.lt);sv.lt=now;
+ sv.k=sv.k*.6+Math.min(1,dist/dt/1.2)*.4;sv.acc+=dist;
+ let n=0;while(sv.acc>=S.step&&n<3){sv.acc-=S.step;S.play(sv.k);n++}
+ if(sv.acc>S.step)sv.acc=0;
 }
-function strokeEnd(){
- if(!sv)return;const t=actx.currentTime;
- sv.g.gain.cancelScheduledValues(t);sv.g.gain.setTargetAtTime(0,t,.03);sv.src.stop(t+.3);sv=null;
-}
+function strokeEnd(){sv=null}
 
 // ---------- painting ----------
 const col=()=>color==='rainbow'?`hsl(${hue%360},92%,55%)`:color;
@@ -362,8 +369,8 @@ function flood(x,y){
 // ---------- pointer + tool cursor ----------
 const pos=e=>{const r=paint.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
 // the tool picture is the mouse cursor; its tip (hotspot) is exactly where paint lands
-const TIP={brush:[0,58],pencil:[0,59],marker:[0,59],fill:[0,57],eraser:[2,49]};
-function setCursor(){paper.style.cursor=`url(img/cur-${tool}.png?v=4) ${TIP[tool][0]} ${TIP[tool][1]}, crosshair`}
+const TIP={brush:[7,56],pencil:[6,56],marker:[6,56],fill:[6,55],eraser:[16,54]};
+function setCursor(){paper.style.cursor=`url(img/cur-${tool}.png?v=5) ${TIP[tool][0]} ${TIP[tool][1]}, crosshair`}
 let act=null,last=null;
 paper.addEventListener('pointerdown',e=>{
   if(act!==null)return;
